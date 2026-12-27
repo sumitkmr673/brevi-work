@@ -1,4 +1,4 @@
-import { useEffect, useMemo, useState } from 'react';
+import { useEffect, useMemo, useRef, useState } from 'react';
 import { Link, useNavigate, useParams } from 'react-router-dom';
 import { useAuth } from '../context/AuthContext';
 import {
@@ -14,13 +14,7 @@ import {
 import { PageHeader } from '../components/layout';
 import { Badge, Button, buttonVariants, Card, Modal } from '../components/ui';
 
-const DOMAIN_LABELS: Record<AssessmentQuestionPublic['domain'], string> = {
-  EI: 'Energy & Orientation (E–I)',
-  SN: 'Information Focus (S–N)',
-  TF: 'Decision Basis (T–F)',
-  JP: 'Structure & Flexibility (J–P)',
-  WORK_PREF: 'Work Preferences',
-};
+const GROUP_SIZE = 10;
 
 export function AssessmentRunnerPage() {
   const { attemptId } = useParams<{ attemptId: string }>();
@@ -32,6 +26,7 @@ export function AssessmentRunnerPage() {
   const [questions, setQuestions] = useState<AssessmentQuestionPublic[]>([]);
   const [answers, setAnswers] = useState<Record<string, number>>({});
   const [currentIndex, setCurrentIndex] = useState(0);
+  const [expandedGroupIndex, setExpandedGroupIndex] = useState<number | null>(null);
   const [savingKey, setSavingKey] = useState<string | null>(null);
   const [saveError, setSaveError] = useState<string | null>(null);
   const [missingKeys, setMissingKeys] = useState<string[]>([]);
@@ -39,6 +34,10 @@ export function AssessmentRunnerPage() {
   const [abandonOpen, setAbandonOpen] = useState(false);
   const [abandoning, setAbandoning] = useState(false);
   const [version, setVersion] = useState<'standard' | 'extended'>('standard');
+
+  const isSavingRef = useRef(false);
+  const currentIndexRef = useRef(0);
+  currentIndexRef.current = currentIndex;
 
   const accessToken = session?.access_token;
 
@@ -102,14 +101,33 @@ export function AssessmentRunnerPage() {
   const progressPercent =
     questions.length > 0 ? Math.round((answeredCount / questions.length) * 100) : 0;
 
+  const groups = useMemo(() => {
+    const result: { index: number; start: number; end: number; label: string }[] = [];
+    for (let start = 0; start < questions.length; start += GROUP_SIZE) {
+      const end = Math.min(start + GROUP_SIZE, questions.length);
+      result.push({
+        index: result.length,
+        start,
+        end,
+        label: `${start + 1}–${end}`,
+      });
+    }
+    return result;
+  }, [questions.length]);
+
+  const activeGroupIndex = Math.floor(currentIndex / GROUP_SIZE);
+  const expandedGroup =
+    expandedGroupIndex !== null ? groups[expandedGroupIndex] ?? null : null;
+
   async function handleSelectValue(value: number) {
     if (!accessToken || !attemptId || !currentQuestion) return;
+    if (isSavingRef.current || submitting || abandoning) return;
+
+    isSavingRef.current = true;
     setSaveError(null);
 
+    const activeIndex = currentIndex;
     const key = currentQuestion.question_key;
-    const prevValue = answers[key];
-    setAnswers((prev) => ({ ...prev, [key]: value }));
-    setMissingKeys((prev) => prev.filter((k) => k !== key));
     setSavingKey(key);
 
     try {
@@ -120,22 +138,33 @@ export function AssessmentRunnerPage() {
         value,
         last_question_key: key,
       });
+
+      setAnswers((prev) => ({ ...prev, [key]: value }));
+      setMissingKeys((prev) => prev.filter((k) => k !== key));
+
+      if (
+        currentIndexRef.current === activeIndex &&
+        activeIndex < questions.length - 1
+      ) {
+        const nextIndex = activeIndex + 1;
+        const currentGroup = Math.floor(activeIndex / GROUP_SIZE);
+        const nextGroup = Math.floor(nextIndex / GROUP_SIZE);
+        setCurrentIndex(nextIndex);
+        if (nextGroup !== currentGroup) {
+          setExpandedGroupIndex(nextGroup);
+        }
+      }
     } catch (err) {
-      // Revert optimistic value on failure so UI stays truthful
-      setAnswers((prev) => {
-        const next = { ...prev };
-        if (prevValue === undefined) delete next[key];
-        else next[key] = prevValue;
-        return next;
-      });
+      // Do not update answers or advance on failure so UI and progress stay truthful
       setSaveError(err instanceof Error ? err.message : 'Failed to save response.');
     } finally {
+      isSavingRef.current = false;
       setSavingKey(null);
     }
   }
 
   async function handleComplete() {
-    if (!accessToken || !attemptId || submitting) return;
+    if (!accessToken || !attemptId || submitting || isSavingRef.current) return;
     setSaveError(null);
 
     const localMissing = questions
@@ -147,7 +176,10 @@ export function AssessmentRunnerPage() {
       const firstMissingIdx = questions.findIndex(
         (q) => q.question_key === localMissing[0]
       );
-      if (firstMissingIdx >= 0) setCurrentIndex(firstMissingIdx);
+      if (firstMissingIdx >= 0) {
+        setCurrentIndex(firstMissingIdx);
+        setExpandedGroupIndex(Math.floor(firstMissingIdx / GROUP_SIZE));
+      }
       setSaveError(
         `Please answer all remaining questions (${localMissing.length} unanswered). Unanswered items are never treated as neutral.`
       );
@@ -162,7 +194,10 @@ export function AssessmentRunnerPage() {
         const firstIdx = questions.findIndex(
           (q) => q.question_key === result.missing_question_keys[0]
         );
-        if (firstIdx >= 0) setCurrentIndex(firstIdx);
+        if (firstIdx >= 0) {
+          setCurrentIndex(firstIdx);
+          setExpandedGroupIndex(Math.floor(firstIdx / GROUP_SIZE));
+        }
         setSaveError(
           `Cannot complete yet: ${result.missing_question_keys.length} question(s) still unanswered.`
         );
@@ -240,10 +275,7 @@ export function AssessmentRunnerPage() {
 
       {/* Progress bar */}
       <div className="space-y-1.5">
-        <div className="flex justify-between text-xs text-fg-muted">
-          <span>
-            Question {currentIndex + 1} of {questions.length}
-          </span>
+        <div className="flex justify-end text-xs text-fg-muted">
           <span>{progressPercent}% answered</span>
         </div>
         <div
@@ -262,14 +294,11 @@ export function AssessmentRunnerPage() {
 
       {/* Active question card */}
       <Card className="space-y-6">
-        <div className="flex flex-wrap items-center justify-between gap-2">
-          <Badge variant="neutral">
-            {DOMAIN_LABELS[currentQuestion.domain]}
-          </Badge>
-          {savingKey === currentQuestion.question_key && (
+        {savingKey === currentQuestion.question_key && (
+          <div className="flex justify-end">
             <span className="text-xs text-fg-muted">Saving...</span>
-          )}
-        </div>
+          </div>
+        )}
 
         <p className="text-lg font-medium leading-relaxed text-fg sm:text-xl">
           {currentQuestion.prompt_text}
@@ -282,14 +311,16 @@ export function AssessmentRunnerPage() {
         >
           {RESPONSE_SCALE.map((option) => {
             const selected = currentAnswer === option.value;
+            const isSaving = savingKey !== null;
             return (
               <button
                 key={option.value}
                 type="button"
                 role="radio"
                 aria-checked={selected}
+                disabled={isSaving || submitting || abandoning}
                 onClick={() => handleSelectValue(option.value)}
-                className={`flex min-h-[44px] w-full items-center gap-3 rounded-control border px-4 py-3 text-left text-sm transition-colors focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-primary ${
+                className={`flex min-h-[44px] w-full items-center gap-3 rounded-control border px-4 py-3 text-left text-sm transition-colors focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-primary disabled:cursor-not-allowed disabled:opacity-70 ${
                   selected
                     ? 'border-primary bg-primary/10 font-medium text-fg'
                     : 'border-border bg-surface hover:bg-surface-elevated text-fg-secondary'
@@ -333,6 +364,10 @@ export function AssessmentRunnerPage() {
             {!isLast && (
               <Button
                 variant="secondary"
+                disabled={
+                  currentAnswer === undefined &&
+                  answers[questions[currentIndex + 1]?.question_key] === undefined
+                }
                 onClick={() =>
                   setCurrentIndex((idx) =>
                     Math.min(questions.length - 1, idx + 1)
@@ -345,7 +380,7 @@ export function AssessmentRunnerPage() {
             )}
             <Button
               onClick={handleComplete}
-              disabled={submitting}
+              disabled={submitting || savingKey !== null}
               className="w-full sm:w-auto"
             >
               {submitting ? 'Completing...' : 'Complete Assessment'}
@@ -354,7 +389,7 @@ export function AssessmentRunnerPage() {
         </div>
       </Card>
 
-      {/* Question jump grid */}
+      {/* Grouped question navigator */}
       <Card className="space-y-3">
         <div className="flex flex-wrap items-center justify-between gap-2">
           <h2 className="text-sm font-medium text-fg">Question navigator</h2>
@@ -362,32 +397,102 @@ export function AssessmentRunnerPage() {
             {questions.length - answeredCount} unanswered
           </span>
         </div>
-        <div className="grid grid-cols-8 gap-1.5 sm:grid-cols-10">
-          {questions.map((q, idx) => {
-            const isAnswered = answers[q.question_key] !== undefined;
-            const isMissing = missingKeys.includes(q.question_key);
-            const isActive = idx === currentIndex;
+
+        <div
+          className="grid grid-cols-2 gap-2 sm:grid-cols-4"
+          role="group"
+          aria-label="Question groups"
+        >
+          {groups.map((group) => {
+            const groupQuestions = questions.slice(group.start, group.end);
+            const groupAnsweredCount = groupQuestions.filter(
+              (q) => answers[q.question_key] !== undefined
+            ).length;
+            const groupHasMissing = groupQuestions.some((q) =>
+              missingKeys.includes(q.question_key)
+            );
+            const groupComplete =
+              groupQuestions.length > 0 &&
+              groupAnsweredCount === groupQuestions.length;
+            const isExpanded = expandedGroupIndex === group.index;
+            const containsCurrent = activeGroupIndex === group.index;
+
             return (
               <button
-                key={q.id}
+                key={group.label}
                 type="button"
-                onClick={() => setCurrentIndex(idx)}
-                aria-label={`Go to question ${idx + 1}${isAnswered ? ' (answered)' : ' (unanswered)'}`}
-                className={`flex h-9 w-full items-center justify-center rounded-md border text-xs font-medium transition-colors ${
-                  isActive
+                aria-expanded={isExpanded}
+                aria-label={`Questions ${group.label}, ${groupAnsweredCount} of ${groupQuestions.length} answered`}
+                onClick={() =>
+                  setExpandedGroupIndex((prev) =>
+                    prev === group.index ? null : group.index
+                  )
+                }
+                className={`flex min-h-[44px] items-center justify-between gap-2 rounded-control border px-3 py-2 text-left text-xs font-medium transition-colors focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-primary ${
+                  isExpanded
                     ? 'border-primary bg-primary text-white'
-                    : isMissing
+                    : groupHasMissing
                       ? 'border-danger/60 bg-danger/10 text-danger'
-                      : isAnswered
-                        ? 'border-success/40 bg-success/10 text-fg'
-                        : 'border-border bg-surface text-fg-muted hover:bg-surface-elevated'
+                      : containsCurrent
+                        ? 'border-primary bg-primary/10 text-fg'
+                        : groupComplete
+                          ? 'border-success/40 bg-success/10 text-fg'
+                          : 'border-border bg-surface text-fg-secondary hover:bg-surface-elevated'
                 }`}
               >
-                {idx + 1}
+                <span>{group.label}</span>
+                <span
+                  className={
+                    isExpanded ? 'text-white/85' : 'text-fg-muted'
+                  }
+                >
+                  {groupAnsweredCount}/{groupQuestions.length}
+                </span>
               </button>
             );
           })}
         </div>
+
+        {expandedGroup && (
+          <div
+            className="grid grid-cols-5 gap-1.5 border-t border-border pt-3 sm:grid-cols-10"
+            role="group"
+            aria-label={`Questions ${expandedGroup.label}`}
+          >
+            {questions
+              .slice(expandedGroup.start, expandedGroup.end)
+              .map((q, offset) => {
+                const idx = expandedGroup.start + offset;
+                const isAnswered = answers[q.question_key] !== undefined;
+                const isMissing = missingKeys.includes(q.question_key);
+                const isActive = idx === currentIndex;
+                const isNavigable = isAnswered || isActive;
+                return (
+                  <button
+                    key={q.id}
+                    type="button"
+                    disabled={!isNavigable}
+                    onClick={() => {
+                      if (isNavigable) setCurrentIndex(idx);
+                    }}
+                    aria-label={`Go to question ${idx + 1}${isAnswered ? ' (answered)' : isActive ? ' (current, unanswered)' : ' (unanswered, unavailable)'}`}
+                    aria-current={isActive ? 'true' : undefined}
+                    className={`flex h-9 w-full items-center justify-center rounded-md border text-xs font-medium transition-colors focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-primary ${
+                      isActive
+                        ? 'border-primary bg-primary text-white'
+                        : isAnswered
+                          ? 'border-success/40 bg-success/10 text-fg hover:bg-success/20'
+                          : isMissing
+                            ? 'cursor-not-allowed border-danger/60 bg-danger/10 text-danger/80 opacity-60'
+                            : 'cursor-not-allowed border-border/60 bg-surface-elevated/40 text-fg-muted/50 opacity-50'
+                    }`}
+                  >
+                    {idx + 1}
+                  </button>
+                );
+              })}
+          </div>
+        )}
       </Card>
 
       {/* Abandon confirmation modal */}
