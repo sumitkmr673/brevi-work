@@ -1,6 +1,16 @@
 import { useState, type FormEvent } from 'react';
 import { Link, Navigate, useNavigate } from 'react-router-dom';
 import { useAuth } from '../context/AuthContext';
+import {
+  Button,
+  Card,
+  CardContent,
+  CardDescription,
+  CardHeader,
+  CardTitle,
+  Input,
+  ThemeToggle,
+} from '../components/ui';
 
 export function LoginPage() {
   const { user, loading, signIn } = useAuth();
@@ -32,73 +42,73 @@ export function LoginPage() {
   }
 
   return (
-    <main className="flex min-h-screen items-center justify-center p-6">
-      <div className="w-full max-w-sm rounded-xl border border-slate-200 bg-white p-8 shadow-sm">
-        <h1 className="text-2xl font-semibold tracking-tight text-slate-900">
-          Sign in to BreviWork
-        </h1>
-        <p className="mt-1 text-sm text-slate-600">
-          Enter your email and password to continue.
-        </p>
+    <main className="flex min-h-screen flex-col bg-bg">
+      <div className="flex justify-end p-4 sm:p-6">
+        <ThemeToggle />
+      </div>
 
-        <form onSubmit={handleSubmit} className="mt-6 space-y-4">
-          <div>
-            <label
-              htmlFor="email"
-              className="block text-sm font-medium text-slate-700"
-            >
-              Email
-            </label>
-            <input
+      <div className="flex flex-1 items-center justify-center px-4 pb-8 sm:px-6 sm:pb-12">
+        <Card className="w-full max-w-sm p-5 sm:p-8">
+        <CardHeader className="mb-6">
+          <div className="mb-3 flex items-center gap-2">
+            <span className="inline-flex h-8 w-8 items-center justify-center rounded-control bg-primary/15 text-sm font-bold text-primary">
+              B
+            </span>
+            <span className="text-sm font-semibold tracking-tight text-fg">
+              BreviWork
+            </span>
+          </div>
+          <CardTitle className="heading-page">Sign in</CardTitle>
+          <CardDescription className="text-secondary">
+            Enter your email and password to continue.
+          </CardDescription>
+        </CardHeader>
+
+        <CardContent>
+          <form onSubmit={handleSubmit} className="space-y-4">
+            <Input
               id="email"
+              label="Email"
               type="email"
               required
               autoComplete="email"
+              placeholder="you@example.com"
               value={email}
               onChange={(e) => setEmail(e.target.value)}
-              className="mt-1 w-full rounded-lg border border-slate-300 px-3 py-2 text-sm focus:border-slate-500 focus:outline-none focus:ring-1 focus:ring-slate-500"
             />
-          </div>
 
-          <div>
-            <label
-              htmlFor="password"
-              className="block text-sm font-medium text-slate-700"
-            >
-              Password
-            </label>
-            <input
+            <Input
               id="password"
+              label="Password"
               type="password"
               required
               autoComplete="current-password"
               value={password}
               onChange={(e) => setPassword(e.target.value)}
-              className="mt-1 w-full rounded-lg border border-slate-300 px-3 py-2 text-sm focus:border-slate-500 focus:outline-none focus:ring-1 focus:ring-slate-500"
             />
-          </div>
 
-          {error && (
-            <p className="rounded-lg bg-red-50 px-3 py-2 text-sm text-red-700">
-              {error}
-            </p>
-          )}
+            {error && (
+              <p className="rounded-control border border-danger/30 bg-danger/10 px-3 py-2 text-sm text-danger">
+                {error}
+              </p>
+            )}
 
-          <button
-            type="submit"
-            disabled={submitting}
-            className="w-full rounded-lg bg-slate-900 px-4 py-2 text-sm font-medium text-white transition hover:bg-slate-800 disabled:opacity-60"
-          >
-            {submitting ? 'Signing in…' : 'Sign in'}
-          </button>
-        </form>
+            <Button type="submit" disabled={submitting} className="w-full">
+              {submitting ? 'Signing in…' : 'Sign in'}
+            </Button>
+          </form>
 
-        <p className="mt-5 text-center text-sm text-slate-600">
-          Don&apos;t have an account?{' '}
-          <Link to="/register" className="font-medium text-slate-900 underline">
-            Register
-          </Link>
-        </p>
+          <p className="mt-5 text-center text-caption">
+            Don&apos;t have an account?{' '}
+            <Link
+              to="/register"
+              className="inline-block py-1.5 font-medium text-primary hover:underline"
+            >
+              Register
+            </Link>
+          </p>
+        </CardContent>
+      </Card>
       </div>
     </main>
   );

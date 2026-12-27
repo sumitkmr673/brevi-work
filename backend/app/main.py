@@ -3,8 +3,11 @@ import os
 from fastapi import Depends, FastAPI
 from fastapi.middleware.cors import CORSMiddleware
 
+from app.assessment import router as assessment_router
 from app.auth import get_current_user_id
+from app.scheduling_router import router as scheduling_router
 from app.tasks import router as tasks_router
+from app.work_preferences import router as work_preferences_router
 
 app = FastAPI(title="BreviWork API", version="0.2.0")
 
@@ -20,6 +23,9 @@ app.add_middleware(
 )
 
 app.include_router(tasks_router)
+app.include_router(assessment_router)
+app.include_router(work_preferences_router)
+app.include_router(scheduling_router)
 
 
 @app.get("/")

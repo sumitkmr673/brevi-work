@@ -1,5 +1,6 @@
 import { useState, type FormEvent } from 'react';
 import type { Task, TaskCreateInput, TaskPriority } from '../types/task';
+import { Button, Input, Select, Textarea } from './ui';
 
 interface TaskFormProps {
   initialTask?: Task;
@@ -55,7 +56,9 @@ export function TaskForm({
 
     const minutes = Number(estimatedMinutes);
     if (!Number.isInteger(minutes) || minutes < 1 || minutes > 14400) {
-      setError('Estimated duration must be a whole number between 1 and 14400 minutes.');
+      setError(
+        'Estimated duration must be a whole number between 1 and 14400 minutes.'
+      );
       return;
     }
 
@@ -87,126 +90,77 @@ export function TaskForm({
 
   return (
     <form onSubmit={handleSubmit} className="space-y-4">
-      <div>
-        <label
-          htmlFor="task-title"
-          className="block text-sm font-medium text-slate-700"
+      <Input
+        label="Title *"
+        type="text"
+        required
+        maxLength={200}
+        value={title}
+        onChange={(e) => setTitle(e.target.value)}
+        placeholder="e.g. Draft project proposal"
+      />
+
+      <Textarea
+        label="Description"
+        rows={3}
+        maxLength={2000}
+        value={description}
+        onChange={(e) => setDescription(e.target.value)}
+        placeholder="Optional details…"
+      />
+
+      <div className="grid gap-4 md:grid-cols-3">
+        <Select
+          label="Priority *"
+          value={priority}
+          onChange={(e) => setPriority(e.target.value as TaskPriority)}
         >
-          Title <span className="text-red-600">*</span>
-        </label>
-        <input
-          id="task-title"
-          type="text"
+          {PRIORITY_OPTIONS.map((option) => (
+            <option key={option.value} value={option.value}>
+              {option.label}
+            </option>
+          ))}
+        </Select>
+
+        <Input
+          label="Est. minutes *"
+          type="number"
           required
-          maxLength={200}
-          value={title}
-          onChange={(e) => setTitle(e.target.value)}
-          placeholder="e.g. Draft project proposal"
-          className="mt-1 w-full rounded-lg border border-slate-300 px-3 py-2 text-sm focus:border-slate-500 focus:outline-none focus:ring-1 focus:ring-slate-500"
+          min={1}
+          max={14400}
+          step={1}
+          value={estimatedMinutes}
+          onChange={(e) => setEstimatedMinutes(e.target.value)}
         />
-      </div>
 
-      <div>
-        <label
-          htmlFor="task-description"
-          className="block text-sm font-medium text-slate-700"
-        >
-          Description
-        </label>
-        <textarea
-          id="task-description"
-          rows={3}
-          maxLength={2000}
-          value={description}
-          onChange={(e) => setDescription(e.target.value)}
-          placeholder="Optional details…"
-          className="mt-1 w-full rounded-lg border border-slate-300 px-3 py-2 text-sm focus:border-slate-500 focus:outline-none focus:ring-1 focus:ring-slate-500"
+        <Input
+          label="Deadline"
+          type="datetime-local"
+          value={deadline}
+          onChange={(e) => setDeadline(e.target.value)}
         />
-      </div>
-
-      <div className="grid gap-4 sm:grid-cols-3">
-        <div>
-          <label
-            htmlFor="task-priority"
-            className="block text-sm font-medium text-slate-700"
-          >
-            Priority <span className="text-red-600">*</span>
-          </label>
-          <select
-            id="task-priority"
-            value={priority}
-            onChange={(e) => setPriority(e.target.value as TaskPriority)}
-            className="mt-1 w-full rounded-lg border border-slate-300 bg-white px-3 py-2 text-sm focus:border-slate-500 focus:outline-none focus:ring-1 focus:ring-slate-500"
-          >
-            {PRIORITY_OPTIONS.map((option) => (
-              <option key={option.value} value={option.value}>
-                {option.label}
-              </option>
-            ))}
-          </select>
-        </div>
-
-        <div>
-          <label
-            htmlFor="task-duration"
-            className="block text-sm font-medium text-slate-700"
-          >
-            Est. minutes <span className="text-red-600">*</span>
-          </label>
-          <input
-            id="task-duration"
-            type="number"
-            required
-            min={1}
-            max={14400}
-            step={1}
-            value={estimatedMinutes}
-            onChange={(e) => setEstimatedMinutes(e.target.value)}
-            className="mt-1 w-full rounded-lg border border-slate-300 px-3 py-2 text-sm focus:border-slate-500 focus:outline-none focus:ring-1 focus:ring-slate-500"
-          />
-        </div>
-
-        <div>
-          <label
-            htmlFor="task-deadline"
-            className="block text-sm font-medium text-slate-700"
-          >
-            Deadline
-          </label>
-          <input
-            id="task-deadline"
-            type="datetime-local"
-            value={deadline}
-            onChange={(e) => setDeadline(e.target.value)}
-            className="mt-1 w-full rounded-lg border border-slate-300 px-3 py-2 text-sm focus:border-slate-500 focus:outline-none focus:ring-1 focus:ring-slate-500"
-          />
-        </div>
       </div>
 
       {error && (
-        <p className="rounded-lg bg-red-50 px-3 py-2 text-sm text-red-700">
+        <p className="rounded-control border border-danger/30 bg-danger/10 px-3 py-2 text-sm text-danger">
           {error}
         </p>
       )}
 
-      <div className="flex items-center justify-end gap-2">
+      <div className="flex flex-wrap items-center justify-end gap-2">
         {onCancel && (
-          <button
+          <Button
             type="button"
+            variant="outline"
             onClick={onCancel}
             disabled={submitting}
-            className="rounded-lg border border-slate-300 bg-white px-4 py-2 text-sm font-medium text-slate-700 transition hover:bg-slate-50 disabled:opacity-60"
           >
             Cancel
-          </button>
+          </Button>
         )}
-        <button
-          type="submit"
-          disabled={submitting}
-          className="rounded-lg bg-slate-900 px-4 py-2 text-sm font-medium text-white transition hover:bg-slate-800 disabled:opacity-60"
-        >
+        <Button type="submit" disabled={submitting}>
           {submitting ? 'Saving…' : submitLabel}
-        </button>
+        </Button>
       </div>
     </form>
   );

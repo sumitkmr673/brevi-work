@@ -1,3 +1,108 @@
 @tailwind base;
 @tailwind components;
 @tailwind utilities;
+
+@layer base {
+  /* Dark theme (default) */
+  :root,
+  .dark {
+    --color-bg: 17 19 28; /* #11131C */
+    --color-surface: 25 28 40; /* #191C28 */
+    --color-surface-elevated: 34 38 54; /* #222636 */
+    --color-border: 48 53 72; /* #303548 */
+    --color-border-strong: 64 71 96; /* #404760 */
+
+    --color-fg: 241 245 249; /* #F1F5F9 */
+    --color-fg-secondary: 203 213 225; /* #CBD5E1 */
+    --color-fg-muted: 142 150 174; /* #8E96AE */
+
+    --color-primary: 139 124 246; /* #8B7CF6 */
+    --color-primary-hover: 167 139 250; /* #A78BFA */
+    --color-primary-fg: 255 255 255; /* #FFFFFF */
+
+    --color-secondary: 96 165 250; /* #60A5FA */
+    --color-success: 52 211 153; /* #34D399 */
+    --color-warning: 251 191 36; /* #FBBF24 */
+    --color-danger: 248 113 113; /* #F87171 */
+    --color-danger-hover: 239 68 68; /* #EF4444 */
+    --color-danger-fg: 17 19 28; /* #11131C */
+
+    --color-ring: 139 124 246; /* #8B7CF6 */
+
+    --shadow-subtle: 0 1px 2px 0 rgb(0 0 0 / 0.25);
+    --shadow-elevated: 0 8px 24px -4px rgb(0 0 0 / 0.4);
+
+    color-scheme: dark;
+  }
+
+  /* Light theme */
+  .light {
+    --color-bg: 247 247 251; /* #F7F7FB */
+    --color-surface: 255 255 255; /* #FFFFFF */
+    --color-surface-elevated: 240 240 247; /* #F0F0F7 */
+    --color-border: 228 229 237; /* #E4E5ED */
+    --color-border-strong: 203 205 217; /* #CBCDD9 */
+
+    --color-fg: 17 19 28; /* #11131C */
+    --color-fg-secondary: 61 66 84; /* #3D4254 */
+    --color-fg-muted: 100 107 128; /* #646B80 */
+
+    --color-primary: 109 92 231; /* #6D5CE7 - deepened slightly for contrast on light */
+    --color-primary-hover: 91 74 214; /* #5B4AD6 */
+    --color-primary-fg: 255 255 255; /* #FFFFFF */
+
+    --color-secondary: 37 99 235; /* #2563EB */
+    --color-success: 5 150 105; /* #059669 */
+    --color-warning: 217 119 6; /* #D97706 */
+    --color-danger: 220 38 38; /* #DC2626 */
+    --color-danger-hover: 185 28 28; /* #B91C1C */
+    --color-danger-fg: 255 255 255; /* #FFFFFF */
+
+    --color-ring: 109 92 231; /* #6D5CE7 */
+
+    --shadow-subtle: 0 1px 2px 0 rgb(17 19 28 / 0.05);
+    --shadow-elevated: 0 8px 24px -4px rgb(17 19 28 / 0.08);
+
+    color-scheme: light;
+  }
+
+  html {
+    font-family: Inter, system-ui, -apple-system, 'Segoe UI', sans-serif;
+  }
+
+  body {
+    @apply bg-bg text-fg font-sans;
+    min-height: 100vh;
+  }
+
+  ::selection {
+    background-color: rgb(var(--color-primary) / 0.25);
+    color: rgb(var(--color-fg));
+  }
+}
+
+@layer components {
+  .heading-page {
+    @apply text-2xl font-semibold tracking-tight text-fg;
+  }
+
+  .heading-section {
+    @apply text-base font-semibold tracking-tight text-fg;
+  }
+
+  .text-body {
+    @apply text-sm leading-relaxed text-fg;
+  }
+
+  .text-secondary {
+    @apply text-sm text-fg-secondary;
+  }
+
+  .text-label {
+    @apply text-sm font-medium text-fg-secondary;
+  }
+
+  .text-caption {
+    @apply text-xs text-fg-muted;
+  }
+}
