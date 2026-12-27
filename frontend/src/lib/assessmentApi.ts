@@ -1,3 +1,4 @@
+import { apiUrl } from './apiConfig';
 import type {
   AssessmentAttemptDetailResponse,
   AssessmentResponseItem,
@@ -33,7 +34,7 @@ function authHeaders(accessToken: string): HeadersInit {
 export async function getAssessmentStatus(
   accessToken: string
 ): Promise<AssessmentStatusResponse> {
-  const response = await fetch('/api/assessment/status', {
+  const response = await fetch(apiUrl('/api/assessment/status'), {
     headers: authHeaders(accessToken),
   });
   if (!response.ok) throw new Error(await parseError(response));
@@ -45,7 +46,7 @@ export async function startAssessmentAttempt(
   version: AssessmentVersion,
   replaceAttemptId?: string
 ): Promise<StartAttemptResponse> {
-  const response = await fetch('/api/assessment/attempts/start', {
+  const response = await fetch(apiUrl('/api/assessment/attempts/start'), {
     method: 'POST',
     headers: authHeaders(accessToken),
     body: JSON.stringify({
@@ -61,7 +62,7 @@ export async function upgradeToExtended(
   accessToken: string,
   replaceAttemptId?: string
 ): Promise<StartAttemptResponse> {
-  const response = await fetch('/api/assessment/attempts/upgrade', {
+  const response = await fetch(apiUrl('/api/assessment/attempts/upgrade'), {
     method: 'POST',
     headers: authHeaders(accessToken),
     body: JSON.stringify({
@@ -76,7 +77,7 @@ export async function retakeExtended(
   accessToken: string,
   replaceAttemptId?: string
 ): Promise<StartAttemptResponse> {
-  const response = await fetch('/api/assessment/attempts/retake', {
+  const response = await fetch(apiUrl('/api/assessment/attempts/retake'), {
     method: 'POST',
     headers: authHeaders(accessToken),
     body: JSON.stringify({
@@ -92,7 +93,7 @@ export async function getAttemptDetail(
   attemptId: string
 ): Promise<AssessmentAttemptDetailResponse> {
   const response = await fetch(
-    `/api/assessment/attempts/${encodeURIComponent(attemptId)}`,
+    apiUrl(`/api/assessment/attempts/${encodeURIComponent(attemptId)}`),
     { headers: authHeaders(accessToken) }
   );
   if (!response.ok) throw new Error(await parseError(response));
@@ -111,7 +112,7 @@ export async function saveAssessmentResponse(
   }
 ): Promise<AssessmentResponseItem> {
   const response = await fetch(
-    `/api/assessment/attempts/${encodeURIComponent(attemptId)}/responses`,
+    apiUrl(`/api/assessment/attempts/${encodeURIComponent(attemptId)}/responses`),
     {
       method: 'PUT',
       headers: authHeaders(accessToken),
@@ -127,7 +128,7 @@ export async function completeAssessmentAttempt(
   attemptId: string
 ): Promise<CompleteAttemptResponse> {
   const response = await fetch(
-    `/api/assessment/attempts/${encodeURIComponent(attemptId)}/complete`,
+    apiUrl(`/api/assessment/attempts/${encodeURIComponent(attemptId)}/complete`),
     {
       method: 'POST',
       headers: authHeaders(accessToken),
@@ -142,7 +143,7 @@ export async function abandonAssessmentAttempt(
   attemptId: string
 ): Promise<{ attempt_id: string; status: string; abandoned_at: string }> {
   const response = await fetch(
-    `/api/assessment/attempts/${encodeURIComponent(attemptId)}/abandon`,
+    apiUrl(`/api/assessment/attempts/${encodeURIComponent(attemptId)}/abandon`),
     {
       method: 'POST',
       headers: authHeaders(accessToken),
@@ -157,7 +158,7 @@ export async function getAssessmentResults(
   attemptId: string
 ): Promise<AssessmentResultResponse> {
   const response = await fetch(
-    `/api/assessment/attempts/${encodeURIComponent(attemptId)}/results`,
+    apiUrl(`/api/assessment/attempts/${encodeURIComponent(attemptId)}/results`),
     { headers: authHeaders(accessToken) }
   );
   if (!response.ok) throw new Error(await parseError(response));

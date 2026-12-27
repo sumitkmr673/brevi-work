@@ -1,3 +1,5 @@
+import { apiUrl } from './apiConfig';
+
 export type WorkPreferenceBand = 'lower' | 'neutral' | 'higher' | 'missing';
 
 export interface WorkPreferenceItem {
@@ -41,7 +43,7 @@ export interface WorkPreferenceAnalysisResponse {
 export async function getWorkPreferences(
   accessToken: string
 ): Promise<WorkPreferenceAnalysisResponse> {
-  const response = await fetch('/api/work-preferences', {
+  const response = await fetch(apiUrl('/api/work-preferences'), {
     headers: {
       Authorization: `Bearer ${accessToken}`,
       'Content-Type': 'application/json',

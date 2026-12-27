@@ -1,3 +1,5 @@
+import { apiUrl } from './apiConfig';
+
 export type ScheduleBlockKind = 'task' | 'break' | 'buffer' | 'unavailable';
 
 export interface UnavailableBlockInput {
@@ -236,7 +238,7 @@ export async function generateSchedule(
   accessToken: string,
   payload: ScheduleGenerateRequest
 ): Promise<ScheduleGenerateResponse> {
-  const response = await fetch('/api/schedule/generate', {
+  const response = await fetch(apiUrl('/api/schedule/generate'), {
     method: 'POST',
     headers: {
       Authorization: `Bearer ${accessToken}`,
@@ -256,7 +258,7 @@ export async function getDailySchedule(
   scheduleDate: string
 ): Promise<DailyScheduleResponse> {
   const response = await fetch(
-    `/api/schedule?date=${encodeURIComponent(scheduleDate)}`,
+    apiUrl(`/api/schedule?date=${encodeURIComponent(scheduleDate)}`),
     {
       headers: {
         Authorization: `Bearer ${accessToken}`,
@@ -277,7 +279,9 @@ export async function updateDailyTaskProgress(
   payload: UpdateTaskProgressRequest
 ): Promise<DailyTaskProgressItem> {
   const response = await fetch(
-    `/api/schedule/${encodeURIComponent(scheduleDate)}/progress/${encodeURIComponent(taskId)}`,
+    apiUrl(
+      `/api/schedule/${encodeURIComponent(scheduleDate)}/progress/${encodeURIComponent(taskId)}`
+    ),
     {
       method: 'PUT',
       headers: {
@@ -298,7 +302,7 @@ export async function getScheduleHistory(
   limit = 14
 ): Promise<ScheduleHistoryResponse> {
   const response = await fetch(
-    `/api/schedule/history?limit=${encodeURIComponent(String(limit))}`,
+    apiUrl(`/api/schedule/history?limit=${encodeURIComponent(String(limit))}`),
     {
       headers: {
         Authorization: `Bearer ${accessToken}`,

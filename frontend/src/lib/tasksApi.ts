@@ -1,3 +1,4 @@
+import { apiUrl } from './apiConfig';
 import type {
   Task,
   TaskCreateInput,
@@ -32,7 +33,7 @@ export async function listTasks(
   status?: TaskStatus
 ): Promise<Task[]> {
   const query = status ? `?status=${encodeURIComponent(status)}` : '';
-  const response = await fetch(`/api/tasks${query}`, {
+  const response = await fetch(apiUrl(`/api/tasks${query}`), {
     headers: authHeaders(accessToken),
   });
   if (!response.ok) {
@@ -45,7 +46,7 @@ export async function createTask(
   accessToken: string,
   input: TaskCreateInput
 ): Promise<Task> {
-  const response = await fetch('/api/tasks', {
+  const response = await fetch(apiUrl('/api/tasks'), {
     method: 'POST',
     headers: authHeaders(accessToken),
     body: JSON.stringify(input),
@@ -61,7 +62,7 @@ export async function updateTask(
   taskId: string,
   input: TaskUpdateInput
 ): Promise<Task> {
-  const response = await fetch(`/api/tasks/${encodeURIComponent(taskId)}`, {
+  const response = await fetch(apiUrl(`/api/tasks/${encodeURIComponent(taskId)}`), {
     method: 'PATCH',
     headers: authHeaders(accessToken),
     body: JSON.stringify(input),
@@ -76,7 +77,7 @@ export async function deleteTask(
   accessToken: string,
   taskId: string
 ): Promise<void> {
-  const response = await fetch(`/api/tasks/${encodeURIComponent(taskId)}`, {
+  const response = await fetch(apiUrl(`/api/tasks/${encodeURIComponent(taskId)}`), {
     method: 'DELETE',
     headers: authHeaders(accessToken),
   });
